@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모바일 받아쓰기 훈련 앱</title>
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --success-color: #2ECC71;
+            --danger-color: #E74C3C;
+            --background-color: #F5F7FA;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--background-color);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-top: 0;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding: 12px;
+            border: 1px solid #E1E8ED;
+            border-radius: 8px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #657786;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #CCD6DD;
+            border-radius: 6px;
+            resize: none;
+            font-size: 14px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-secondary { background-color: #AAB8C2; color: white; }
+        .btn-success { background-color: var(--success-color); color: white; width: 100%; margin-top: 10px; }
+
+        .quiz-area {
+            text-align: center;
+            margin: 24px 0;
+        }
+
+        .btn-listen {
+            background-color: #FFF;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .input-answer {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #CCD6DD;
+            border-radius: 8px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .input-answer:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .result-box {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+        }
+
+        .status-text {
+            text-align: center;
+            color: #657786;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h2>✍️ 받아쓰기 훈련 앱</h2>
+    
+    <div class="section">
+        <div class="section-title">훈련 문장 설정</div>
+        <textarea id="customSentences" placeholder="여기에 훈련할 문장을 줄바꿈(Enter)으로 여러 개 입력하세요."></textarea>
+        <div class="btn-group">
+            <button class="btn-secondary" onclick="loadRecommended()">추천 문구 사용</button>
+            <button class="btn-primary" onclick="startTraining()">훈련 시작</button>
+        </div>
+    </div>
+
+    <div class="status-text" id="progressStatus">문장을 설정하고 시작해 주세요.</div>
+
+    <div class="quiz-area">
+        <button class="btn-listen" id="listenBtn" onclick="speakCurrentSentence()" disabled>🔊</button>
+        <input type="text" id="userAnswer" class="input-answer" placeholder="들린 문장을 입력하세요" disabled>
+        <button class="btn-success" id="submitBtn" onclick="checkAnswer()" disabled>정답 확인</button>
+    </div>
+
+    <div id="resultBox" class="result-box"></div>
+</div>
+
+<script>
+    // 추천 문구 데이터
+    const recommendedSentences = [
+        "안녕하세요 반갑습니다.",
+        "오늘 날씨가 정말 좋네요.",
+        "코딩 파트너와 함께하는 프로젝트입니다.",
+        "자바스크립트로 모바일 앱을 만듭니다."
+    ];
+
+    let quizList = [];
+    let currentIndex = 0;
+
+    // 추천 문구 불러오기
+    function loadRecommended() {
+        document.getElementById('customSentences').value = recommendedSentences.join('\n');
+    }
+
+    // 훈련 시작 및 초기화
+    function startTraining() {
+        const textInput = document.getElementById('customSentences').value.trim();
+        if (!textInput) {
+            alert("훈련할 문장을 입력하거나 추천 문구를 선택해 주세요!");
+            return;
+        }
+
+        // 줄바꿈으로 분리하고 빈 줄 제거
+        quizList = textInput.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+        currentIndex = 0;
+
+        // UI 활성화
+        document.getElementById('listenBtn').disabled = false;
+        document.getElementById('userAnswer').disabled = false;
+        document.getElementById('submitBtn').disabled = false;
+        
+        showNextQuestion();
+    }
+
+    // 다음 문제 출력
+    function showNextQuestion() {
+        if (currentIndex >= quizList.length) {
+            document.getElementById('progressStatus').innerText = "🎉 모든 훈련이 끝났습니다!";
+            disableQuizInputs();
+            return;
+        }
+
+        document.getElementById('progressStatus').innerText = `문제 ${currentIndex + 1} / ${quizList.length}`;
+        document.getElementById('userAnswer').value = "";
+        hideResult();
+        speakCurrentSentence(); // 문제 전환 시 자동 재생
+    }
+
+    // 음성 합성(TTS) 재생
+    function speakCurrentSentence() {
+        if (quizList.length === 0) return;
+        
+        // 이전 재생 취소
+        window.speechSynthesis.cancel();
+
+        const textToSpeak = quizList[currentIndex];
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = 'ko-KR'; // 한국어 설정
+        utterance.rate = 0.9;     // 받아쓰기 속도를 위해 약간 느리게 설정 (0.1 ~ 10)
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // 채점 및 정답 확인 로직
+    function checkAnswer() {
+        const userAnswer = document.getElementById('userAnswer').value.trim().toLowerCase();
+        const correctAnswer = quizList[currentIndex].trim().toLowerCase();
+        const resultBox = document.getElementById('resultBox');
+
+        resultBox.style.display = "block";
+
+        if (userAnswer === correctAnswer) {
+            resultBox.style.backgroundColor = "rgba(46, 204, 113, 0.2)";
+            resultBox.style.color = "var(--success-color)";
+            resultBox.innerText = "⭕ 정답입니다!";
+            
+            // 1.5초 후 다음 문제로 이동
+            currentIndex++;
+            setTimeout(showNextQuestion, 1500);
+        } else {
+            resultBox.style.backgroundColor = "rgba(231, 76, 60, 0.2)";
+            resultBox.style.color = "var(--danger-color)";
+            resultBox.innerText = "❌ 틀렸습니다. 다시 들어보세요!";
+        }
+    }
+
+    function hideResult() {
+        document.getElementById('resultBox').style.display = "none";
+    }
+
+    function disableQuizInputs() {
+        document.getElementById('listenBtn').disabled = true;
+        document.getElementById('userAnswer').disabled = true;
+        document.getElementById('submitBtn').disabled = true;
+    }
+</script>
+
+</body>
+</html>
